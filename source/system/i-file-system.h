@@ -71,6 +71,14 @@ namespace Opal::System
 		virtual bool TryGetLastWriteTime(const Path& path, std::filesystem::file_time_type& value) = 0;
 
 		/// <summary>
+		/// Get the last write time of the file/directory and which of the two it is
+		/// </summary>
+		virtual bool TryGetLastWriteTime(
+			const Path& path,
+			std::filesystem::file_time_type& value,
+			bool& isDirectory) = 0;
+
+		/// <summary>
 		/// Set the last write time of the file/directory
 		/// </summary>
 		virtual void SetLastWriteTime(const Path& path, std::filesystem::file_time_type value) = 0;

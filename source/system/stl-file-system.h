@@ -75,6 +75,18 @@ namespace Opal::System
 		/// </summary>
 		bool TryGetLastWriteTime(const Path& path, std::filesystem::file_time_type& value) override final
 		{
+			bool isDirectory;
+			return TryGetLastWriteTime(path, value, isDirectory);
+		}
+
+		/// <summary>
+		/// Get the last write time of the file/directory and which of the two it is
+		/// </summary>
+		bool TryGetLastWriteTime(
+			const Path& path,
+			std::filesystem::file_time_type& value,
+			bool& isDirectory) override final
+		{
 			#ifdef _WIN32
 				WIN32_FILE_ATTRIBUTE_DATA attrs;
 				if (!GetFileAttributesExA(path.ToString().c_str(), GetFileExInfoStandard, &attrs))
@@ -91,20 +103,27 @@ namespace Opal::System
 						(static_cast<uint64_t>(attrs.ftLastWriteTime.dwHighDateTime) << 32) |
 						static_cast<uint64_t>(attrs.ftLastWriteTime.dwLowDateTime));
 					value = std::filesystem::file_time_type(fileDuration);
+					isDirectory = (attrs.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
 					return true;
 				}
 			#else
+				// The entry holds what one look at the path found
 				std::error_code error;
-				auto fileTime = std::filesystem::last_write_time(path.ToString(), error);
+				auto entry = std::filesystem::directory_entry(path.ToString(), error);
 				if (error)
-				{
 					return false;
-				}
-				else
-				{
-					value = fileTime;
-					return true;
-				}
+
+				auto fileTime = entry.last_write_time(error);
+				if (error)
+					return false;
+
+				auto isEntryDirectory = entry.is_directory(error);
+				if (error)
+					return false;
+
+				value = fileTime;
+				isDirectory = isEntryDirectory;
+				return true;
 			#endif
 		}
 
