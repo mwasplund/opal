@@ -139,6 +139,38 @@ namespace Opal::System
 		}
 
 		/// <summary>
+		/// Get the last write time of the file/directory and which of the two it is
+		/// </summary>
+		bool TryGetLastWriteTime(
+			const Path& path,
+			std::filesystem::file_time_type& value,
+			bool& isDirectory) override final
+		{
+			std::stringstream message;
+			message << "TryGetLastWriteTime: " << path.ToString();
+			_requests.push_back(message.str());
+
+			auto file = _files.find(path);
+			auto directory = _directories.find(path);
+			if (file != _files.end())
+			{
+				value = file->second->LastWriteTime;
+				isDirectory = false;
+				return true;
+			}
+			else if (directory != _directories.end())
+			{
+				value = directory->second->LastWriteTime;
+				isDirectory = true;
+				return true;
+			}
+			else
+			{
+				return false;
+			}
+		}
+
+		/// <summary>
 		/// Get the last write time of all files in a directory
 		/// </summary>
 		bool TryGetDirectoryFilesLastWriteTime(
